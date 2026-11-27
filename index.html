@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console — Phúc Khang Shop</title>
+  <style>
+    :root {
+      --bg: #070b0e;
+      --panel: #0f161c;
+      --panel-2: #151f27;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --cyan: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.10), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.08), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 22, 28, 0.94);
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { font-size: 19px; font-weight: 800; }
+    .brand span { color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); cursor: pointer; font-weight: 600; font-size: 12px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #04130d; border-color: var(--accent); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-top: 18px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .stat-num { font-size: 24px; font-weight: 800; color: var(--accent); margin-top: 6px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      margin-bottom: 10px;
+    }
+    textarea { min-height: 95px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .table-wrap { overflow-x: auto; }
+    .badge-ok { color: #34d399; background: rgba(16,185,129,0.15); padding: 2px 8px; border-radius: 999px; font-weight: 700; display: inline-block; margin: 2px 0; }
+    .badge-warn { color: #fbbf24; background: rgba(245,158,11,0.15); padding: 2px 8px; border-radius: 999px; font-weight: 700; display: inline-block; margin: 2px 0; }
+    .badge-bad { color: #f87171; background: rgba(239,68,68,0.15); padding: 2px 8px; border-radius: 999px; font-weight: 700; display: inline-block; margin: 2px 0; }
+    .key-box {
+      background: #05090d; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; max-height: 160px; overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: pre-wrap;
+    }
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; z-index: 50;
+      background: var(--panel-2); border: 1px solid var(--accent);
+      padding: 11px 15px; border-radius: 12px; display: none; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">ADMIN CONSOLE • <span>PHÚC KHANG SHOP</span></div>
+      <div class="row">
+        <button class="btn" id="exportBtn" style="display:none;" onclick="exportJson()">Xuất JSON</button>
+        <button class="btn" id="lockBtn" style="display:none;" onclick="lockAdmin()">Khóa</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card" id="loginCard" style="max-width:400px; margin:48px auto;">
+      <h2 style="margin-top:0;">Đăng Nhập Quản Trị</h2>
+      <p class="muted">Quản lý IP, số dư thành viên, đơn nạp VietQR và kho key.</p>
+      <label>Tài khoản</label>
+      <input id="adminUser" value="admin" />
+      <label>Mật khẩu</label>
+      <input id="adminPass" type="password" placeholder="admin123" />
+      <button class="btn btn-primary" style="width:100%; padding:10px;" onclick="loginAdmin()">Mở bảng điều khiển</button>
+    </div>
+
+    <div id="adminPanel" style="display:none;">
+      <div class="grid-4">
+        <div class="card" style="margin-top:0;">
+          <div class="muted">Thành viên</div>
+          <div class="stat-num" id="stUsers">0</div>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <div class="muted">IP chờ duyệt</div>
+          <div class="stat-num" id="stPendingIp">0</div>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <div class="muted">Đơn nạp chờ duyệt</div>
+          <div class="stat-num" id="stPendingDep">0</div>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <div class="muted">Key trong kho</div>
+          <div class="stat-num" id="stKeys">0</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Duyệt IP & Tài Khoản</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tài khoản</th>
+                  <th>Số dư</th>
+                  <th>IP</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Cộng / Trừ Tiền</h3>
+          <label>Chọn tài khoản</label>
+          <select id="balUser"></select>
+          <label>Số tiền (nhập số âm để trừ, ví dụ 10000 hoặc -5000)</label>
+          <input id="balAmt" type="number" step="500" value="10000" />
+          <div class="row" style="margin-bottom:10px;">
+            <button class="btn" onclick="balAmt.value=5000">+5.000₫</button>
+            <button class="btn" onclick="balAmt.value=9000">+9.000₫</button>
+            <button class="btn" onclick="balAmt.value=20000">+20.000₫</button>
+            <button class="btn" onclick="balAmt.value=50000">+50.000₫</button>
+          </div>
+          <button class="btn btn-primary" onclick="updateBalance()">Cập nhật số dư</button>
+
+          <h3 style="margin-top:20px;">Duyệt Nạp Tiền VietQR</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Đơn / TK</th>
+                  <th>Số tiền</th>
+                  <th>Trạng thái</th>
+                  <th>Duyệt</th>
+                </tr>
+              </thead>
+              <tbody id="depositsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <h3 style="margin-top:0;">Nhập Kho Key</h3>
+        <div class="grid-2" style="margin-top:0;">
+          <div>
+            <label>Gói key</label>
+            <select id="keyPkg" onchange="renderAdmin()">
+              <option value="10m">Key 10 Phút (150₫)</option>
+              <option value="1h">Key 1 Giờ (330₫)</option>
+              <option value="1d">Key 1 Ngày (9.000₫)</option>
+            </select>
+            <label>Danh sách key (mỗi dòng 1 key)</label>
+            <textarea id="keyInput" placeholder="PKS-10M-AAA111&#10;PKS-10M-BBB222"></textarea>
+            <div class="row">
+              <button class="btn" onclick="genSampleKeys()">Tạo 5 key mẫu</button>
+              <button class="btn btn-primary" onclick="saveKeys()">Lưu vào kho</button>
+            </div>
+          </div>
+          <div>
+            <label>Key hiện có trong gói đang chọn</label>
+            <div class="key-box" id="keyStockBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DB_KEY = 'pks_shop_state_v1';
+    const AUTH_KEY = 'pks_admin_logged_in';
+    const money = n => Number(n || 0).toLocaleString('vi-VN') + '₫';
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function getDB() {
+      try {
+        const d = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
+        return {
+          users: Array.isArray(d.users) ? d.users : [],
+          currentUser: d.currentUser || null,
+          inventory: {
+            '10m': Array.isArray(d.inventory?.['10m']) ? d.inventory['10m'] : [],
+            '1h': Array.isArray(d.inventory?.['1h']) ? d.inventory['1h'] : [],
+            '1d': Array.isArray(d.inventory?.['1d']) ? d.inventory['1d'] : []
+          },
+          deposits: Array.isArray(d.deposits) ? d.deposits : [],
+          orders: Array.isArray(d.orders) ? d.orders : [],
+          auditLogs: Array.isArray(d.auditLogs) ? d.auditLogs : []
+        };
+      } catch (e) {
+        return { users: [], currentUser: null, inventory: { '10m': [], '1h': [], '1d': [] }, deposits: [], orders: [], auditLogs: [] };
+      }
+    }
+
+    function saveDB(d) {
+      localStorage.setItem(DB_KEY, JSON.stringify(d));
+    }
+
+    function loginAdmin() {
+      if (adminUser.value.trim() === 'admin' && adminPass.value.trim() === 'admin123') {
+        sessionStorage.setItem(AUTH_KEY, '1');
+        renderAdmin();
+      } else {
+        toast('Sai tài khoản hoặc mật khẩu admin');
+      }
+    }
+
+    function lockAdmin() {
+      sessionStorage.removeItem(AUTH_KEY);
+      renderAdmin();
+    }
+
+    function setIpState(username, ip, mode) {
+      const d = getDB();
+      const u = d.users.find(x => x.username === username);
+      if (!u) return;
+      u.pendingIps = (u.pendingIps || []).filter(x => x !== ip);
+      u.approvedIps = (u.approvedIps || []).filter(x => x !== ip);
+      if (mode === 'approve') {
+        u.approvedIps.push(ip);
+        toast(Đã duyệt IP ${ip} cho ${username});
+      } else {
+        toast(Đã từ chối/gỡ IP ${ip} của ${username});
+      }
+      saveDB(d);
+      renderAdmin();
+    }
+
+    function toggleBlockUser(username) {
+      const d = getDB();
+      const u = d.users.find(x => x.username === username);
+      if (!u) return;
+      u.blocked = !u.blocked;
+      saveDB(d);
+      toast(u.blocked ? Đã khóa ${username} : Đã mở khóa ${username});
+      renderAdmin();
+    }
+
+    function updateBalance() {
+      const d = getDB();
+      const u = d.users.find(x => x.username === balUser.value);
+      const amt = Number(balAmt.value || 0);
+      if (!u || !amt) return toast('Chọn tài khoản và nhập số tiền hợp lệ');
+      u.balance = Math.max(0, Number(u.balance || 0) + amt);
+      saveDB(d);
+      toast(Số dư ${usernameSafe(u.username)}: ${money(u.balance)});
+      renderAdmin();
+    }
+
+    function usernameSafe(s) { return String(s || ''); }
+
+    function handleDeposit(id, approve) {
+      const d = getDB();
+      const dep = d.deposits.find(x => x.id === id);
+      if (!dep || dep.status !== 'pending') return;
+      dep.status = approve ? 'approved' : 'rejected';
+      if (approve) {
+        const u = d.users.find(x => x.username === dep.username);
+        if (u) {
+          u.balance = Number(u.balance || 0) + Number(dep.amount || 0);
+          if (dep.ip && !(u.approvedIps || []).includes(dep.ip)) {
+            u.approvedIps = [...(u.approvedIps || []), dep.ip];
+            u.pendingIps = (u.pendingIps || []).filter(x => x !== dep.ip);
+          }
+        }
+        toast(Đã duyệt nạp ${money(dep.amount)} cho ${dep.username});
+      } else {
+        toast(Đã hủy đơn nạp ${id});
+      }
+      saveDB(d);
+      renderAdmin();
+    }
+
+    function genSampleKeys() {
+      const prefix = PKS-${keyPkg.value.toUpperCase()}-;
+      const list = Array.from({ length: 5 }, () => prefix + Math.random().toString(36).slice(2, 😎.toUpperCase());
+      keyInput.value = (keyInput.value.trim() ? keyInput.value.trim() + '\n' : '') + list.join('\n');
+    }
+
+    function saveKeys() {
+      const lines = keyInput.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return toast('Nhập ít nhất 1 key');
+      const d = getDB();
+      d.inventory[keyPkg.value] = [...(d.inventory[keyPkg.value] || []), ...lines];
+      keyInput.value = '';
+      saveDB(d);
+      toast(Đã thêm ${lines.length} key vào kho);
+      renderAdmin();
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(getDB(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'phuc-khang-shop-data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAdmin() {
+      const ok = sessionStorage.getItem(AUTH_KEY) === '1';
+      loginCard.style.display = ok ? 'none' : 'block';
+      adminPanel.style.display = ok ? 'block' : 'none';
+      lockBtn.style.display = ok ? 'inline-block' : 'none';
+      exportBtn.style.display = ok ? 'inline-block' : 'none';
+      if (!ok) return;
+
+      const d = getDB();
+      const pendingIpCount = d.users.reduce((sum
